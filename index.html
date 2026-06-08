@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeroCarbon — Monitoramento de Queimadas</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+<!-- ── HEADER ──────────────────────────────────────────────────── -->
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">🛰️</div>
+      AeroCarbon
+    </div>
+    <div class="header-sub">
+      <span class="api-badge">aerocarbon-1.onrender.com</span>
+    </div>
+  </div>
+</header>
+
+<!-- ── MAIN ────────────────────────────────────────────────────── -->
+<main>
+
+  <!-- Stats -->
+  <div class="stats" id="stats">
+    <div class="stat-card">
+      <div class="stat-label">Total de Focos</div>
+      <div class="stat-value total" id="s-total">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Risco Crítico</div>
+      <div class="stat-value critico" id="s-critico">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Risco Alto</div>
+      <div class="stat-value alto" id="s-alto">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Risco Médio</div>
+      <div class="stat-value medio" id="s-medio">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">CO₂ Total (ton)</div>
+      <div class="stat-value carbon" id="s-carbon">—</div>
+    </div>
+  </div>
+
+  <!-- Table section -->
+  <div class="section-header">
+    <div class="section-title">
+      Focos de Queimada Monitorados
+      <span id="table-count"></span>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="loadFocos()">
+      ↻ Atualizar
+    </button>
+  </div>
+
+  <div class="panel">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Região</th>
+            <th>Nível de Risco</th>
+            <th>Coordenadas</th>
+            <th>CO₂ (ton)</th>
+            <th>Status</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="focos-tbody">
+          <tr class="state-row"><td colspan="7"><span class="loader"></span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Create form -->
+  <div class="form-panel">
+    <div class="form-panel-header" onclick="toggleForm()">
+      <div class="form-panel-title">
+        ＋ Registrar Novo Foco de Queimada
+      </div>
+      <span class="chevron" id="form-chevron">▼</span>
+    </div>
+    <div class="form-body" id="form-body">
+      <form id="create-form" onsubmit="handleCreate(event)">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="f-id">ID</label>
+            <input id="f-id" type="number" placeholder="Ex: 4" required min="1" />
+          </div>
+          <div class="form-group">
+            <label for="f-regiao">Região</label>
+            <input id="f-regiao" type="text" placeholder="Ex: Pantanal - Corumbá" required />
+          </div>
+          <div class="form-group">
+            <label for="f-lat">Latitude</label>
+            <input id="f-lat" type="number" step="any" placeholder="Ex: -19.0031" required />
+          </div>
+          <div class="form-group">
+            <label for="f-lon">Longitude</label>
+            <input id="f-lon" type="number" step="any" placeholder="Ex: -57.6536" required />
+          </div>
+          <div class="form-group">
+            <label for="f-risco">Nível de Risco</label>
+            <select id="f-risco" required>
+              <option value="">Selecione...</option>
+              <option value="Crítico">Crítico</option>
+              <option value="Alto">Alto</option>
+              <option value="Médio">Médio</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="f-carbono">Carbono Estimado (ton CO₂)</label>
+            <input id="f-carbono" type="number" step="any" placeholder="Ex: 85.2" required min="0" />
+          </div>
+          <div class="form-group">
+            <label for="f-status">Status</label>
+            <select id="f-status">
+              <option value="Ativo">Ativo</option>
+              <option value="Resolvido">Resolvido</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="submit-btn">
+            Registrar Foco
+          </button>
+          <button type="button" class="btn btn-ghost" onclick="resetForm()">
+            Limpar
+          </button>
+          <span id="form-status" style="font-size:.82rem; color: var(--muted);"></span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</main>
+
+<!-- ── MODAL EDIÇÃO ──────────────────────────────────────────────── -->
+<div class="modal-overlay" id="edit-modal-overlay">
+  <div class="modal modal-lg">
+    <h3>✏️ Editar Foco de Queimada</h3>
+    <p id="edit-modal-subtitle">Atualize os campos desejados e salve.</p>
+    <form id="edit-form" onsubmit="handleEditSubmit(event)">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>ID</label>
+          <input id="e-id" type="number" disabled />
+        </div>
+        <div class="form-group">
+          <label for="e-regiao">Região</label>
+          <input id="e-regiao" type="text" required />
+        </div>
+        <div class="form-group">
+          <label for="e-lat">Latitude</label>
+          <input id="e-lat" type="number" step="any" required />
+        </div>
+        <div class="form-group">
+          <label for="e-lon">Longitude</label>
+          <input id="e-lon" type="number" step="any" required />
+        </div>
+        <div class="form-group">
+          <label for="e-risco">Nível de Risco</label>
+          <select id="e-risco" required>
+            <option value="Crítico">Crítico</option>
+            <option value="Alto">Alto</option>
+            <option value="Médio">Médio</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="e-carbono">Carbono Estimado (ton CO₂)</label>
+          <input id="e-carbono" type="number" step="any" required min="0" />
+        </div>
+        <div class="form-group">
+          <label for="e-status">Status</label>
+          <select id="e-status">
+            <option value="Ativo">Ativo</option>
+            <option value="Resolvido">Resolvido</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions" style="margin-top:1.2rem;">
+        <button type="button" class="btn btn-ghost" onclick="closeEditModal()">Cancelar</button>
+        <button type="submit" class="btn btn-warning" id="edit-submit-btn">Salvar Alterações</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── MODAL CONFIRMAÇÃO DELETE ─────────────────────────────────── -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <h3>🗑️ Confirmar Exclusão</h3>
+    <p id="modal-desc">Tem certeza que deseja remover este foco? Esta ação não pode ser desfeita.</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-danger" id="modal-confirm-btn">Excluir</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── TOASTS ────────────────────────────────────────────────────── -->
+<div id="toast-container"></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
